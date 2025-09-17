@@ -1,5 +1,6 @@
 import org.apache.http.NameValuePair;
 import org.apache.http.client.utils.URLEncodedUtils;
+import utils.CommonUtil;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -10,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 public class ClientHandler implements Runnable {
 
@@ -94,13 +94,15 @@ public class ClientHandler implements Runnable {
             //Тело запроса
             if (!method.equals(allowedMethods.get(0))) {
                 in.skip(headersDelimiter.length);
-                final var contentLength = extractHeader(headers, "Content-Length");
+                final var contentLength = CommonUtil.extractHeader(headers, "Content-Length");
                 if (contentLength.isPresent()) {
                     final var length = Integer.parseInt(contentLength.get());
                     final var bodyBytes = in.readNBytes(length);
                     final var body = new String(bodyBytes);
-                    System.out.println("Body: " + body);
                     request.setBody(body);
+                    System.out.println("Body:");
+                    request.getPostParams().forEach((key, value) ->
+                            System.out.println("Key: " + key + ", Value: " + value));
                 }
             }
 
@@ -147,14 +149,6 @@ public class ClientHandler implements Runnable {
             return i;
         }
         return -1;
-    }
-
-    private Optional<String> extractHeader(List<String> headers, String headerName) {
-        return headers.stream()
-                .filter(o -> o.startsWith(headerName))
-                .map(o -> o.substring(o.indexOf(" ")))
-                .map(String::trim)
-                .findFirst();
     }
 
     private String getRequestPath(String path) {
