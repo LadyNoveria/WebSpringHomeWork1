@@ -1,51 +1,43 @@
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
 
 public class Main {
     public static void main(String[] args) throws IOException {
 
         final var server = new Server();
 
-        server.addHandler("GET", "/index.html", (Request request, BufferedOutputStream responseStream) -> {
-            final var filePath = Path.of(".", "public", request.getPath());
-            final var mimeType = Files.probeContentType(filePath);
-            final var length = Files.size(filePath);
-            responseStream.write((
-                    "HTTP/1.1 200 OK\r\n" +
-                            "Content-Type: " + mimeType + "\r\n" +
-                            "Content-Length: " + length + "\r\n" +
-                            "Connection: close\r\n" +
-                            "\r\n"
-            ).getBytes());
-            Files.copy(filePath, responseStream);
-            responseStream.flush();
-        });
-        server.addHandler("POST", "/messages", (Request request, BufferedOutputStream responseStream) -> {
-                // TODO: handlers code
-            });
+        for (String path : Server.validPaths) {
+            server.addHandler("GET", path, Main::handleFileRequest);
+        }
+        server.addHandler("POST", "/", Main::handlePostRequest);
 
-        server.addHandler("GET", "/classic.html", (Request request, BufferedOutputStream responseStream) -> {
-            final var filePath = Path.of(".", "public", request.getPath());
-            final var mimeType = Files.probeContentType(filePath);
-            final var template = Files.readString(filePath);
-            final var content = template.replace(
-                    "{time}",
-                    LocalDateTime.now().toString()
-            ).getBytes();
-            responseStream.write((
-                    "HTTP/1.1 200 OK\r\n" +
-                            "Content-Type: " + mimeType + "\r\n" +
-                            "Content-Length: " + content.length + "\r\n" +
-                            "Connection: close\r\n" +
-                            "\r\n"
-            ).getBytes());
-            responseStream.write(content);
-            responseStream.flush();
-        });
+        server.start();
+    }
 
-        Server.main(args);
+    private static void handlePostRequest(Request request, BufferedOutputStream responseStream) throws IOException {
+        serveFile(responseStream, Path.of(".", "public", "sent-successfully.html"));
+    }
+
+    private static void handleFileRequest(Request request, BufferedOutputStream responseStream) throws IOException {
+        final var filePath = Path.of(".", "public", request.getPath());
+        serveFile(responseStream, filePath);
+    }
+
+    private static void serveFile(BufferedOutputStream responseStream, Path filePath) throws IOException {
+        final var mimeType = Files.probeContentType(filePath);
+        final var length = Files.size(filePath);
+
+        responseStream.write((
+                "HTTP/1.1 200 OK\r\n" +
+                        "Content-Type: " + mimeType + "\r\n" +
+                        "Content-Length: " + length + "\r\n" +
+                        "Connection: close\r\n" +
+                        "\r\n"
+        ).getBytes());
+
+        Files.copy(filePath, responseStream);
+        responseStream.flush();
     }
 }
 
