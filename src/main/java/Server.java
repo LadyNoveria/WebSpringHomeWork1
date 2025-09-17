@@ -10,7 +10,7 @@ import java.util.concurrent.Executors;
 public class Server {
 
     public static final int PORT = 9999;
-    public static final ConcurrentHashMap<String, Map<String, Handler>> handlers = new ConcurrentHashMap<>();
+    public final ConcurrentHashMap<String, Map<String, Handler>> handlers = new ConcurrentHashMap<>();
     public static final List<String> validPaths = List.of("/index.html",
             "/spring.svg",
             "/spring.png",
@@ -21,21 +21,29 @@ public class Server {
             "/forms.html",
             "/classic.html",
             "/events.html",
-            "/events.js");
+            "/events.js",
+            "/default-get.html",
+            "/sent-successfully.html",
+            "/");
 
     public void addHandler(String method, String path, Handler handler) {
         handlers.computeIfAbsent(method, k -> new ConcurrentHashMap<>()).put(path, handler);
     }
 
-    public static void main(String[] args) throws IOException {
-
+    public void start() throws IOException {
         final ExecutorService threadPool = Executors.newFixedThreadPool(64);
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
+            System.out.println("Server started on port " + PORT);
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                ClientHandler client = new ClientHandler(clientSocket);
+                ClientHandler client = new ClientHandler(clientSocket, this); // Передаем текущий экземпляр
                 threadPool.submit(client);
             }
         }
+    }
+
+    public static void main(String[] args) throws IOException {
+        Server server = new Server();
+        server.start();
     }
 }
